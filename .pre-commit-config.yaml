@@ -1,0 +1,21 @@
+repos:
+- repo: local
+  hooks:
+    - id: pylint
+      name: pylint
+      entry: pylint
+      language: system
+      types: [python]
+      args:
+        [
+          "-rn", # Only display messages
+          "-sn", # Don't display the score
+          "--rcfile",
+          ".pylintrc"
+        ]
+- repo: https://github.com/google/yapf
+  rev: v0.40.2
+  hooks:
+    - id: yapf
+      name: yapf
+

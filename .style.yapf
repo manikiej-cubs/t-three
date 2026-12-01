@@ -1,0 +1,15 @@
+[style]
+based_on_style = google
+arithmetic_precedence_indication = true
+column_limit = 100
+each_dict_entry_on_separate_line = true
+force_multiline_dict = false
+indent_dictionary_value = true
+space_inside_brackets = false
+spaces_around_dict_delimiters = false
+spaces_around_list_delimiters = false
+spaces_around_power_operator = false
+spaces_around_tuple_delimiters = false
+split_all_top_level_comma_separated_values = true
+split_before_dot = false
+split_before_expression_after_opening_paren = true

@@ -1,0 +1,80 @@
+name: pylint
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: pylint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pylint:
+    name: pylint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "$BBOPS_UTILS_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519_bbops-utils
+          echo "$ML_UTILS_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519_ml-utils
+          chmod 600 ~/.ssh/id_ed25519_bbops-utils
+          chmod 600 ~/.ssh/id_ed25519_ml-utils
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          echo "Host github-bbops-utils
+                  HostName github.com
+                  User git
+                  IdentityFile ~/.ssh/id_ed25519_bbops-utils
+                  IdentitiesOnly yes
+                  AddKeysToAgent yes " >> ~/.ssh/config
+          echo "Host github-ml-utils
+                  HostName github.com
+                  User git
+                  IdentityFile ~/.ssh/id_ed25519_ml-utils
+                  IdentitiesOnly yes
+                  AddKeysToAgent yes " >> ~/.ssh/config
+        env:
+          BBOPS_UTILS_SSH_PRIVATE_KEY: ${{ secrets.BBOPS_UTILS_SSH_PRIVATE_KEY }}
+          ML_UTILS_SSH_PRIVATE_KEY: ${{ secrets.ML_UTILS_SSH_PRIVATE_KEY }}
+
+      - name: Verify .pylintrc exists
+        run: |
+          if [ ! -f .pylintrc ]; then
+            echo "::error file=.pylintrc::.pylintrc is missing at the repository root; pylint cannot run."
+            exit 1
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          git config --global url."https://${{ secrets.PIP_GITHUB_TOKEN }}@github".insteadOf https://github
+          python -m pip install --upgrade pip==23.2.1
+          python -m pip install --upgrade setuptools==80.9.0
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          elif [ -f requirements.lock.txt ]; then
+            pip install -r requirements.lock.txt
+          elif [ -f requirements_cpu.txt ]; then
+            pip install -r requirements_cpu.txt
+          fi
+          if [ -f pyproject.toml ] || [ -f setup.py ]; then
+            pip install -e .
+          fi
+          if [ -f requirements-dev.txt ]; then
+            pip install -r requirements-dev.txt
+          else
+            pip install "pylint>=3.0"
+          fi
+
+      - name: Run pylint
+        run: pylint src/ --rcfile=.pylintrc

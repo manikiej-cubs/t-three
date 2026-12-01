@@ -1,0 +1,61 @@
+name: unit-tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: unit-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "$BBOPS_UTILS_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519_bbops-utils
+          echo "$ML_UTILS_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519_ml-utils
+          chmod 600 ~/.ssh/id_ed25519_bbops-utils
+          chmod 600 ~/.ssh/id_ed25519_ml-utils
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          echo "Host github-bbops-utils
+                  HostName github.com
+                  User git
+                  IdentityFile ~/.ssh/id_ed25519_bbops-utils
+                  IdentitiesOnly yes
+                  AddKeysToAgent yes " >> ~/.ssh/config
+          echo "Host github-ml-utils
+                  HostName github.com
+                  User git
+                  IdentityFile ~/.ssh/id_ed25519_ml-utils
+                  IdentitiesOnly yes
+                  AddKeysToAgent yes " >> ~/.ssh/config
+        env:
+          BBOPS_UTILS_SSH_PRIVATE_KEY: ${{ secrets.BBOPS_UTILS_SSH_PRIVATE_KEY }}
+          ML_UTILS_SSH_PRIVATE_KEY: ${{ secrets.ML_UTILS_SSH_PRIVATE_KEY }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          git config --global url."https://${{ secrets.PIP_GITHUB_TOKEN }}@github".insteadOf https://github
+          python -m pip install --upgrade pip==23.2.1
+          python -m pip install --upgrade setuptools==80.9.0
+          pip install -r requirements.txt
+          pip install .
+          pip install -r requirements-dev.txt
+
+      - name: Run unit tests
+        run: python -m pytest

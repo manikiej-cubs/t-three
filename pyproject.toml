@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=75.3.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ml-template"
+version = "1.0.0"
+keywords = ["CLI", "ASCII Art"]
+readme = {file = "README.md", content-type = "text/markdown"}
+requires-python = ">=3.12"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.12",
+]
+
+dynamic = ["dependencies"]
+
+[project.urls]
+Repository = "https://github.com/CubsResearch/ml-template"
+
+[tool.setuptools.packages.find]
+where = ["./src"]
+namespaces = true
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }

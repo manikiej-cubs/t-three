@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.log.*
+*.log
+*.hydra
+*.env
+*.egg-info
+build/
+
+# zensical builds
+site.zip
+site/
+
+# pytest cache
+.pytest_cache/
